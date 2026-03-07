@@ -1,0 +1,22 @@
+{
+  "name": "har-capture-tool",
+  "version": "0.0.1",
+  "description": "HAR capture tool using Playwright with JSON API endpoint extraction and direct HTTP replay via Chrome cookies",
+  "type": "module",
+  "main": "src/index.mjs",
+  "scripts": {
+    "build": "echo 'No build step required (ES modules)'",
+    "test": "node --test 'test/**/*.test.mjs'",
+    "lint": "echo 'No linter configured yet'"
+  },
+  "keywords": ["har", "playwright", "api-discovery", "cookies"],
+  "license": "MIT",
+  "dependencies": {
+    "playwright": "^1.42.0",
+    "better-sqlite3": "^11.0.0"
+  },
+  "devDependencies": {},
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
