@@ -6,16 +6,24 @@
   "main": "src/index.mjs",
   "scripts": {
     "build": "echo 'No build step required (ES modules)'",
-    "test": "node --test 'test/**/*.test.mjs'",
-    "lint": "echo 'No linter configured yet'"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit --allowJs --checkJs --moduleResolution node --module ES2022 --target ES2022 --skipLibCheck src/**/*.mjs"
   },
-  "keywords": ["har", "playwright", "api-discovery", "cookies"],
+  "keywords": [
+    "har",
+    "playwright",
+    "api-discovery",
+    "cookies"
+  ],
   "license": "MIT",
   "dependencies": {
-    "playwright": "^1.42.0",
-    "better-sqlite3": "^11.0.0"
+    "better-sqlite3": "^11.0.0",
+    "playwright": "^1.42.0"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^3.0.0"
+  },
   "engines": {
     "node": ">=20.0.0"
   }
