@@ -1,0 +1,30 @@
+# Progress Log
+Run: e45151b7-7a2c-4095-a6c8-34fce71a41ba
+Task: Build HAR capture tool in Node.js
+Started: 2026-03-07 16:57 EST
+
+## Codebase Patterns
+- ES modules (.mjs extension), "type": "module" in package.json
+- Tests use vitest, located in test/**/*.test.mjs
+- Test cmd: `npm test` → `vitest run`
+- Typecheck cmd: `npm run typecheck` → tsc --noEmit with --allowJs --checkJs
+- Build cmd: `npm run build` → echo-only (no compile step)
+- jsconfig.json with checkJs: true for type checking JS files
+- Directory structure: src/lib/ (library modules), src/cli/ (CLI entry points), test/
+- Dependencies: playwright, better-sqlite3
+- Dev dependencies: vitest, typescript
+- Branch: feat/har-capture-tool
+- No .env or credentials committed — .gitignore covers sensitive patterns
+
+---
+
+## 2026-03-07 16:59 - US-001: Project scaffolding and configuration
+- Set up project with package.json (type: module), vitest, typescript
+- Created directory structure: src/, src/lib/, src/cli/, test/
+- Added jsconfig.json with checkJs enabled for type safety
+- Added vitest.config.mjs pointing to test/**/*.test.mjs
+- Created placeholder test verifying VERSION export from src/index.mjs
+- All tests pass (2/2), typecheck passes, build passes
+- Files changed: package.json, package-lock.json, src/index.mjs, src/lib/.gitkeep, src/cli/.gitkeep, test/smoke.test.mjs, jsconfig.json, vitest.config.mjs
+- **Learnings:** tsc needs explicit install as devDependency; npx tsc without typescript installed grabs wrong package
+---
