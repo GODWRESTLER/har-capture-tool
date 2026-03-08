@@ -19,6 +19,9 @@ Started: 2026-03-07 16:57 EST
 - Playwright recordHar option: set on browser.newContext({ recordHar: { path, mode: 'full' } }), HAR is flushed on context.close()
 - For tests needing a real server: use node:http createServer on port 0 with 127.0.0.1, get port from server.address()
 - Test timeouts: set generous timeouts (30s) for Playwright-based tests since browser launch adds overhead
+- .gitignore has `*.har` — use `!test/fixtures/*.har` exception for test fixture HAR files
+- HAR structure: { log: { entries: [{ request: { method, url, headers }, response: { status, headers, content: { mimeType, text } } }] } }
+- URL filtering pattern: use URL constructor for hostname/pathname checks, string.includes() for tracking patterns
 
 ---
 
@@ -52,4 +55,37 @@ Started: 2026-03-07 16:57 EST
 - All 9 tests pass (2 smoke + 7 HAR recorder), typecheck passes, build passes
 - Files changed: src/lib/har-recorder.mjs, test/har-recorder.test.mjs, package.json, package-lock.json
 - **Learnings:** @types/node needed for tsc to resolve node: protocol imports; Playwright browser tests take ~1-2s so set generous vitest timeouts
+---
+
+## 2026-03-07 22:54 - US-003: HAR parser — extract JSON API endpoints
+- Implemented src/lib/har-parser.mjs with parseHar(harFilePath) function
+- Reads and parses HAR JSON, iterates entries, applies filters
+- Filter IN: responses with content-type containing 'application/json' or 'text/json'
+- Filter OUT: static asset extensions (.js, .css, .png, etc.), tracking/analytics patterns (google-analytics, doubleclick, segment, sentry, etc.), CDN hostnames (cdn., static., assets.)
+- Exported constants: STATIC_ASSET_EXTENSIONS, TRACKING_PATTERNS, CDN_PATTERNS, JSON_CONTENT_TYPES
+- Returns array of endpoint objects: { method, url, statusCode, requestHeaders, queryParams, responseContentType, responseBody }
+- Helper functions: isStaticAsset, isTrackingUrl, isCdnUrl, isJsonContentType, extractQueryParams, headersToObject
+- Created test/fixtures/sample.har with 12 entries: 3 JSON API, 3 static assets, 3 tracking, 2 CDN, 1 HTML
+- Updated .gitignore to allow test/fixtures/*.har
+- Tests: 20 tests in test/har-parser.test.mjs covering:
+  - Exported constants validation (4 tests)
+  - parseHar function export check
+  - JSON API endpoint extraction (only 3 of 12 fixture entries pass filters)
+  - Endpoint object shape verification
+  - Method and URL extraction
+  - Status code extraction
+  - Request headers extraction
+  - Query parameter extraction
+  - Response content type extraction
+  - Response body extraction
+  - text/json content type inclusion
+  - Static asset URL exclusion
+  - Tracking/analytics URL exclusion
+  - CDN URL exclusion
+  - Invalid HAR error handling
+  - Non-existent file error handling
+  - Missing response body graceful handling
+- All 29 tests pass (2 smoke + 7 HAR recorder + 20 HAR parser), typecheck passes, build passes
+- Files changed: src/lib/har-parser.mjs, test/har-parser.test.mjs, test/fixtures/sample.har, .gitignore
+- **Learnings:** .gitignore *.har blocks test fixtures — need explicit !test/fixtures/*.har exception
 ---
