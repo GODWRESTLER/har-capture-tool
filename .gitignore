@@ -28,6 +28,8 @@ coverage/
 
 # HAR files (can be large, don't commit by default)
 *.har
+# Allow test fixture HAR files
+!test/fixtures/*.har
 
 # Registry data (generated)
 registry/
