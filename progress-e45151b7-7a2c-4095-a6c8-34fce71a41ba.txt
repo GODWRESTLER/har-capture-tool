@@ -12,9 +12,13 @@ Started: 2026-03-07 16:57 EST
 - jsconfig.json with checkJs: true for type checking JS files
 - Directory structure: src/lib/ (library modules), src/cli/ (CLI entry points), test/
 - Dependencies: playwright, better-sqlite3
-- Dev dependencies: vitest, typescript
+- Dev dependencies: vitest, typescript, @types/node
 - Branch: feat/har-capture-tool
 - No .env or credentials committed — .gitignore covers sensitive patterns
+- @types/node is required for tsc to resolve node:fs/promises, node:path, etc.
+- Playwright recordHar option: set on browser.newContext({ recordHar: { path, mode: 'full' } }), HAR is flushed on context.close()
+- For tests needing a real server: use node:http createServer on port 0 with 127.0.0.1, get port from server.address()
+- Test timeouts: set generous timeouts (30s) for Playwright-based tests since browser launch adds overhead
 
 ---
 
@@ -27,4 +31,25 @@ Started: 2026-03-07 16:57 EST
 - All tests pass (2/2), typecheck passes, build passes
 - Files changed: package.json, package-lock.json, src/index.mjs, src/lib/.gitkeep, src/cli/.gitkeep, test/smoke.test.mjs, jsconfig.json, vitest.config.mjs
 - **Learnings:** tsc needs explicit install as devDependency; npx tsc without typescript installed grabs wrong package
+---
+
+## 2026-03-07 19:44 - US-002: HAR capture via Playwright
+- Implemented src/lib/har-recorder.mjs with recordHar(url, outputPath, options?) function
+- Uses Playwright chromium to launch headless browser, creates context with recordHar option
+- Supports configurable timeout (default 10s) and waitUntil ('networkidle' | 'load')
+- URL validation with descriptive error messages for invalid/empty URLs
+- Navigation failure errors are caught and re-thrown with context
+- Proper cleanup: browser and context always closed in finally block
+- Added @types/node as devDependency for tsc node: module resolution
+- Tests: 7 tests in test/har-recorder.test.mjs covering:
+  - Function export check
+  - HAR file creation and valid structure (log.entries array)
+  - JSON API endpoint capture verification
+  - waitUntil: 'load' option
+  - Invalid URL error
+  - Empty URL error
+  - Navigation failure error (unreachable host)
+- All 9 tests pass (2 smoke + 7 HAR recorder), typecheck passes, build passes
+- Files changed: src/lib/har-recorder.mjs, test/har-recorder.test.mjs, package.json, package-lock.json
+- **Learnings:** @types/node needed for tsc to resolve node: protocol imports; Playwright browser tests take ~1-2s so set generous vitest timeouts
 ---
