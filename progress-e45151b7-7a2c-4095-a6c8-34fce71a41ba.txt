@@ -22,6 +22,10 @@ Started: 2026-03-07 16:57 EST
 - .gitignore has `*.har` — use `!test/fixtures/*.har` exception for test fixture HAR files
 - HAR structure: { log: { entries: [{ request: { method, url, headers }, response: { status, headers, content: { mimeType, text } } }] } }
 - URL filtering pattern: use URL constructor for hostname/pathname checks, string.includes() for tracking patterns
+- URL pattern normalization: UUID → :uuid, numeric-only → :id, hex 8+ chars → :hash; check UUID before hash (UUIDs contain hex chars)
+- Regex patterns for dynamic segments: UUID_RE, NUMERIC_RE, HEX_HASH_RE — order matters (UUID first, then numeric, then hash)
+- Schema sampling: recursive descent with MAX_DEPTH=5; depth counts from 0 at top-level; at MAX_DEPTH objects return { type: 'object' } without properties
+- mergeSchemas: union of properties for objects, recursive merge for nested; different types → keep first schema
 
 ---
 
@@ -67,25 +71,45 @@ Started: 2026-03-07 16:57 EST
 - Helper functions: isStaticAsset, isTrackingUrl, isCdnUrl, isJsonContentType, extractQueryParams, headersToObject
 - Created test/fixtures/sample.har with 12 entries: 3 JSON API, 3 static assets, 3 tracking, 2 CDN, 1 HTML
 - Updated .gitignore to allow test/fixtures/*.har
-- Tests: 20 tests in test/har-parser.test.mjs covering:
-  - Exported constants validation (4 tests)
-  - parseHar function export check
-  - JSON API endpoint extraction (only 3 of 12 fixture entries pass filters)
-  - Endpoint object shape verification
-  - Method and URL extraction
-  - Status code extraction
-  - Request headers extraction
-  - Query parameter extraction
-  - Response content type extraction
-  - Response body extraction
-  - text/json content type inclusion
-  - Static asset URL exclusion
-  - Tracking/analytics URL exclusion
-  - CDN URL exclusion
-  - Invalid HAR error handling
-  - Non-existent file error handling
-  - Missing response body graceful handling
-- All 29 tests pass (2 smoke + 7 HAR recorder + 20 HAR parser), typecheck passes, build passes
+- Tests: 20 tests in test/har-parser.test.mjs
+- All 29 tests pass, typecheck passes, build passes
 - Files changed: src/lib/har-parser.mjs, test/har-parser.test.mjs, test/fixtures/sample.har, .gitignore
 - **Learnings:** .gitignore *.har blocks test fixtures — need explicit !test/fixtures/*.har exception
+---
+
+## 2026-03-08 03:31 - US-004: URL pattern extraction and normalization
+- Implemented src/lib/url-patterns.mjs with urlToPattern() and groupByPattern() functions
+- urlToPattern: uses URL constructor, splits pathname into segments, replaces dynamic segments with placeholders
+- groupByPattern: takes array of endpoint objects with .url, returns Map<pattern, endpoints[]>
+- Order of checks matters: UUID first (since UUIDs also match hex), then numeric, then hash
+- Tests: 25 tests in test/url-patterns.test.mjs
+- All 54 tests pass, typecheck passes, build passes
+- Files changed: src/lib/url-patterns.mjs, test/url-patterns.test.mjs
+- **Learnings:** UUID check must come before hex hash check since UUID segments are also valid hex
+---
+
+## 2026-03-08 08:37 - US-005: Response schema sampling
+- Implemented src/lib/schema-sampler.mjs with sampleSchema() and mergeSchemas() functions
+- sampleSchema: recursive descent producing type-only schema objects
+  - Objects: { type: 'object', properties: { key: schema, ... } }
+  - Arrays: { type: 'array', items: schema-of-first-element } (empty arrays have no items)
+  - Primitives: { type: 'string' | 'number' | 'boolean' | 'null' }
+  - Max depth of 5 — objects at depth limit return { type: 'object' } without properties
+  - No actual values stored in schemas
+- mergeSchemas: combines two schemas keeping union of properties
+  - Objects: merges properties recursively
+  - Arrays: merges items recursively
+  - Different types: keeps first schema
+  - Handles null/undefined inputs gracefully
+- Tests: 27 tests in test/schema-sampler.test.mjs covering:
+  - Primitives (7): string, number, float, boolean true/false, null, undefined
+  - Objects (4): flat, empty, no-value-leakage, nested
+  - Arrays (4): strings, objects, empty, nested
+  - Depth limiting (2): objects at depth 5, arrays at depth 5
+  - Complex/realistic (2): typical API response shape, no value leakage
+  - mergeSchemas (8): null inputs, different types, object union, nested merge, array merge, array with/without items, same-type primitives
+- All 81 tests pass (2 smoke + 7 recorder + 20 parser + 25 patterns + 27 sampler)
+- Typecheck passes, build passes
+- Files changed: src/lib/schema-sampler.mjs, test/schema-sampler.test.mjs
+- **Learnings:** Depth counting starts at 0 for the top-level call; at depth=MAX_DEPTH, objects are truncated to type-only without expanding properties
 ---
