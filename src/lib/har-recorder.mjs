@@ -36,7 +36,7 @@ export async function recordHar(url, outputPath, options = {}) {
   }
 
   const timeout = options.timeout ?? 10000;
-  const waitUntil = options.waitUntil ?? 'networkidle';
+  const waitUntil = options.cdpUrl ? (options.waitUntil ?? 'load') : (options.waitUntil ?? 'networkidle');
 
   // Ensure output directory exists
   await mkdir(dirname(outputPath), { recursive: true });

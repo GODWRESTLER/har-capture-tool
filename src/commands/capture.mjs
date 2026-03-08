@@ -49,7 +49,7 @@ export async function capture(url, options = {}) {
 
   // Step 1: Record HAR
   console.log('  📡 Recording HAR...');
-  await recordHar(url, harPath, { timeout, waitUntil: 'networkidle', cdpUrl });
+  await recordHar(url, harPath, { timeout, cdpUrl });
 
   // Step 2: Parse HAR to extract JSON API endpoints
   console.log('  📋 Parsing HAR for JSON API endpoints...');
