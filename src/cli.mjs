@@ -13,6 +13,7 @@ import { parseArgs } from 'node:util';
 import { capture } from './commands/capture.mjs';
 import { replay } from './commands/replay.mjs';
 import { list } from './commands/list.mjs';
+import { scrapeLoopnetCommand } from './commands/scrape-loopnet.mjs';
 
 const USAGE = `
 har-capture-tool — Capture, analyze, and replay HTTP API traffic
@@ -21,6 +22,7 @@ Usage:
   har-capture capture <url> [options]     Record and analyze a URL
   har-capture replay <domain> [filter]    Replay stored API calls
   har-capture list [domain]               List registered endpoints
+  har-capture scrape-loopnet [options]    Scrape LoopNet commercial listings
 
 Capture options:
   --output, -o <dir>       Registry output directory (default: ./registry)
@@ -34,6 +36,14 @@ Replay options:
   --profile <name>         Chrome profile for cookies (default: Default)
   --show-body              Print response body
   --show-headers           Print response headers
+
+Scrape-loopnet options:
+  --state <code>           Two-letter state code (default: FL)
+  --max-pages <n>          Max pages to scrape (default: 20)
+  --min-price <n>          Minimum listing price
+  --max-price <n>          Maximum listing price
+  --cdp [url]              CDP URL (default: http://127.0.0.1:9222)
+  --output, -o <dir>       Output directory
 
 List options:
   --output, -o <dir>       Registry directory (default: ./registry)
@@ -64,6 +74,9 @@ async function main() {
         break;
       case 'list':
         await runList(rest);
+        break;
+      case 'scrape-loopnet':
+        await scrapeLoopnetCommand(rest);
         break;
       default:
         console.error(`Unknown command: ${command}`);
