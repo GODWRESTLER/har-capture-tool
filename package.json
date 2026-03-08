@@ -4,6 +4,9 @@
   "description": "HAR capture tool using Playwright with JSON API endpoint extraction and direct HTTP replay via Chrome cookies",
   "type": "module",
   "main": "src/index.mjs",
+  "bin": {
+    "har-capture": "src/cli.mjs"
+  },
   "scripts": {
     "build": "echo 'No build step required (ES modules)'",
     "test": "vitest run",
