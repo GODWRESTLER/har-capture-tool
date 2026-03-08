@@ -26,6 +26,8 @@ Started: 2026-03-07 16:57 EST
 - Regex patterns for dynamic segments: UUID_RE, NUMERIC_RE, HEX_HASH_RE — order matters (UUID first, then numeric, then hash)
 - Schema sampling: recursive descent with MAX_DEPTH=5; depth counts from 0 at top-level; at MAX_DEPTH objects return { type: 'object' } without properties
 - mergeSchemas: union of properties for objects, recursive merge for nested; different types → keep first schema
+- Registry: one JSON file per domain in registry dir; key endpoints by `method:pattern` for merge lookups
+- groupByPattern returns Map<string, Array<{url, ...}>> — use `/** @type {any[]} */` cast when passing to typed helpers to satisfy tsc checkJs
 
 ---
 
@@ -112,4 +114,22 @@ Started: 2026-03-07 16:57 EST
 - Typecheck passes, build passes
 - Files changed: src/lib/schema-sampler.mjs, test/schema-sampler.test.mjs
 - **Learnings:** Depth counting starts at 0 for the top-level call; at depth=MAX_DEPTH, objects are truncated to type-only without expanding properties
+---
+
+## 2026-03-08 15:22 - US-006: Endpoint registry — file-based storage per domain
+- Implemented src/lib/registry.mjs with loadRegistry, saveRegistry, updateRegistry
+- loadRegistry: reads and parses domain JSON file, returns null if not found (ENOENT)
+- saveRegistry: creates registry dir (recursive mkdir), writes pretty-printed JSON
+- updateRegistry: groups endpoints by pattern, builds registry entries with all required fields, merges with existing registry if present
+  - Merge logic: key by method:pattern; union exampleUrls (capped at 3), union queryParams, merge schemas, intersect required headers
+- Helper functions: findCommonHeaders (intersection), collectQueryParams (union), buildResponseSchema (merge via sampleSchema+mergeSchemas)
+- Integrates with url-patterns (urlToPattern, groupByPattern) and schema-sampler (sampleSchema, mergeSchemas)
+- Tests: 15 tests in test/registry.test.mjs covering:
+  - loadRegistry: null for missing domain, load saved registry
+  - saveRegistry: creates nested dirs, writes formatted JSON
+  - updateRegistry: new registry creation, exampleUrls cap at 3, merge with existing, add new endpoints during merge, persists to disk, no requestHeaders, no responseBody, parsed object responseBody, default method GET, array queryParams, all required fields present
+- All 96 tests pass (2 smoke + 7 recorder + 20 parser + 25 patterns + 27 sampler + 15 registry)
+- Typecheck passes, build passes
+- Files changed: src/lib/registry.mjs, test/registry.test.mjs
+- **Learnings:** groupByPattern returns loosely typed arrays — need `@type {any[]}` cast for tsc checkJs when passing to typed helper functions; key endpoints by method:pattern for merge lookups
 ---
