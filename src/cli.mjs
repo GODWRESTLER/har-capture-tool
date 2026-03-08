@@ -26,6 +26,7 @@ Capture options:
   --output, -o <dir>       Registry output directory (default: ./registry)
   --timeout, -t <ms>       Navigation timeout in ms (default: 10000)
   --keep-har               Keep the HAR file after processing
+  --cdp [url]              Connect via CDP to running Chrome (default: http://127.0.0.1:9222)
 
 Replay options:
   --output, -o <dir>       Registry directory (default: ./registry)
@@ -80,12 +81,26 @@ async function main() {
  * @param {string[]} args
  */
 async function runCapture(args) {
+  // Pre-process --cdp: if bare --cdp with no value, inject the default URL
+  // so parseArgs (type:'string') doesn't throw on missing argument
+  const DEFAULT_CDP_URL = 'http://127.0.0.1:9222';
+  const cdpIdx = args.indexOf('--cdp');
+  if (cdpIdx !== -1) {
+    const next = args[cdpIdx + 1];
+    // If --cdp is last arg or next arg looks like a flag, inject default
+    if (next === undefined || next.startsWith('-')) {
+      args = [...args];
+      args.splice(cdpIdx + 1, 0, DEFAULT_CDP_URL);
+    }
+  }
+
   const { values, positionals } = parseArgs({
     args,
     options: {
       output: { type: 'string', short: 'o', default: './registry' },
       timeout: { type: 'string', short: 't', default: '10000' },
       'keep-har': { type: 'boolean', default: false },
+      cdp: { type: 'string', default: undefined },
     },
     allowPositionals: true,
   });
@@ -100,6 +115,7 @@ async function runCapture(args) {
     registryDir: /** @type {string} */ (values.output),
     timeout: parseInt(/** @type {string} */ (values.timeout), 10),
     keepHar: /** @type {boolean} */ (values['keep-har']),
+    cdpUrl: /** @type {string | undefined} */ (values.cdp),
   });
 }
 

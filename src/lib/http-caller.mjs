@@ -76,9 +76,12 @@ export async function replayEndpoint(endpoint, options = {}) {
 
   const method = endpoint.method || 'GET';
 
-  // Build headers
+  // Build headers — filter out HTTP/2 pseudo-headers (start with ':')
   /** @type {Record<string, string>} */
-  const headers = { ...endpoint.requiredHeaders };
+  const headers = {};
+  for (const [key, value] of Object.entries(endpoint.requiredHeaders || {})) {
+    if (!key.startsWith(':')) headers[key] = value;
+  }
 
   // Add cookies if requested
   if (options.includeCookies) {

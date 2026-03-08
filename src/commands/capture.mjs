@@ -16,6 +16,7 @@ import { updateRegistry } from '../lib/registry.mjs';
  * @property {string} [registryDir='./registry']
  * @property {number} [timeout=10000]
  * @property {boolean} [keepHar=false]
+ * @property {string} [cdpUrl] - CDP endpoint URL to connect to an existing Chrome instance
  */
 
 /**
@@ -42,11 +43,13 @@ export async function capture(url, options = {}) {
   const timestamp = Date.now();
   const harPath = join(tmpdir(), `har-capture-${timestamp}.har`);
 
-  console.log(`🔍 Capturing traffic for: ${url}`);
+  const cdpUrl = options.cdpUrl;
+
+  console.log(`🔍 Capturing traffic for: ${url}${cdpUrl ? ` (CDP: ${cdpUrl})` : ''}`);
 
   // Step 1: Record HAR
   console.log('  📡 Recording HAR...');
-  await recordHar(url, harPath, { timeout, waitUntil: 'networkidle' });
+  await recordHar(url, harPath, { timeout, waitUntil: 'networkidle', cdpUrl });
 
   // Step 2: Parse HAR to extract JSON API endpoints
   console.log('  📋 Parsing HAR for JSON API endpoints...');

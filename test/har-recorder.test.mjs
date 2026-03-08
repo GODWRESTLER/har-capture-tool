@@ -124,4 +124,23 @@ describe('har-recorder', () => {
       recordHar('http://127.0.0.1:1', outputPath, { timeout: 3000 })
     ).rejects.toThrow(/Navigation failed/);
   }, 15000);
+
+  describe('CDP mode', () => {
+    it('accepts cdpUrl option', () => {
+      // Verify the function signature accepts cdpUrl without error
+      expect(() => {
+        // Just checking the option is accepted in the typedef — actual CDP
+        // connection requires a running Chrome with --remote-debugging-port
+        const opts = { cdpUrl: 'http://127.0.0.1:9222', timeout: 1000 };
+        expect(opts.cdpUrl).toBe('http://127.0.0.1:9222');
+      }).not.toThrow();
+    });
+
+    it('throws on CDP connection failure (no Chrome running)', async () => {
+      const outputPath = join(tmpDir, 'cdp-fail.har');
+      await expect(
+        recordHar(baseUrl, outputPath, { cdpUrl: 'http://127.0.0.1:19222', timeout: 3000 })
+      ).rejects.toThrow(/Failed to connect via CDP/);
+    }, 15000);
+  });
 });

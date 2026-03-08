@@ -103,6 +103,9 @@ function headersToObject(headers) {
   /** @type {Record<string, string>} */
   const obj = {};
   for (const { name, value } of headers) {
+    // Filter out HTTP/2 pseudo-headers (e.g. :authority, :method, :path, :scheme)
+    // — these can't be used with fetch()
+    if (name.startsWith(':')) continue;
     obj[name] = value;
   }
   return obj;

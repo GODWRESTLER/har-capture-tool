@@ -8,6 +8,7 @@ import { dirname } from 'node:path';
  * @typedef {Object} RecordHarOptions
  * @property {number} [timeout] - Navigation timeout in ms (default 10000)
  * @property {'networkidle' | 'load'} [waitUntil] - Wait condition (default 'networkidle')
+ * @property {string} [cdpUrl] - CDP endpoint URL to connect to an existing Chrome instance
  */
 
 /**
@@ -40,11 +41,19 @@ export async function recordHar(url, outputPath, options = {}) {
   // Ensure output directory exists
   await mkdir(dirname(outputPath), { recursive: true });
 
+  const cdpUrl = options.cdpUrl;
+  const isCdp = Boolean(cdpUrl);
+
   let browser;
   try {
-    browser = await chromium.launch({ headless: true });
+    if (isCdp) {
+      browser = await chromium.connectOverCDP(cdpUrl);
+    } else {
+      browser = await chromium.launch({ headless: true });
+    }
   } catch (err) {
-    throw new Error(`Failed to launch browser: ${/** @type {Error} */ (err).message}`);
+    const action = isCdp ? `connect via CDP at "${cdpUrl}"` : 'launch browser';
+    throw new Error(`Failed to ${action}: ${/** @type {Error} */ (err).message}`);
   }
 
   let context;
@@ -68,11 +77,16 @@ export async function recordHar(url, outputPath, options = {}) {
     await context.close();
     context = null;
   } finally {
-    // Clean up: close context if still open, then browser
+    // Clean up: close context if still open
     if (context) {
       try { await context.close(); } catch { /* ignore */ }
     }
-    await browser.close();
+    if (isCdp) {
+      // CDP mode: disconnect without closing the user's browser
+      try { browser.disconnect(); } catch { /* ignore */ }
+    } else {
+      await browser.close();
+    }
   }
 
   return outputPath;
